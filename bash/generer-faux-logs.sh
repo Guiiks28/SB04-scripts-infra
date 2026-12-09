@@ -8,7 +8,7 @@
 # 
 # ------------------------------------------------------------
 mkdir -p /tmp/faux-logs
-cd /tmp/faux-logs
+cd /tmp/faux-logs || exit 1
 
 touch -d "60 days ago" tres-vieux.log
 touch -d "40 days ago" vieux1.log
