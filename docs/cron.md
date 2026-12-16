@@ -2,9 +2,13 @@
 
 ## Ligne de crontab
 
+Exemple en **mode simulation** :
+
 ```cron
-30 2 * * * /root/scripts-infra/bash/purge-logs.sh /tmp/faux-logs 30 >> /tmp/purge-cron.log 2>&1
+30 2 * * * /chemin/vers/scripts-infra/bash/purge-logs.sh /tmp/faux-logs 30 >> /tmp/purge-cron.log 2>&1
 ```
+
+Cette commande s'exécute tous les jours à 2h30. Sans l'option `--delete`, le script liste les fichiers correspondant au critère, mais ne les supprime pas.
 
 ## Lecture des cinq champs
 
@@ -16,36 +20,22 @@
 | mois | `*` | tous les mois |
 | jour de la semaine | `*` | tous les jours de la semaine |
 
-Soit : tous les jours à 2h30 du matin.
+La sortie standard et les erreurs sont redirigées vers `/tmp/purge-cron.log` afin de conserver une trace des exécutions.
 
-La sortie standard et les erreurs sont redirigées vers `/tmp/purge-cron.log`,
-sinon cron les enverrait dans un e-mail local que personne ne lit.
+## Simulation et suppression réelle
 
-## Preuve d'exécution
+Le script fonctionne désormais en simulation par défaut. Il affiche les fichiers `.log` plus anciens que le seuil indiqué et consigne qu'aucune suppression n'a été effectuée.
 
-Testé d'abord en `* * * * *`. Extrait de `/tmp/purge-logs.log` :
+Pour activer une suppression réelle, l'option `--delete` doit être ajoutée explicitement :
 
-```text
-oot@Gitdemo-GG:~/scripts-infra/bash# cat /tmp/purge-logs.log
-[2026-12-09 16:44:15] 4 fichier(s) de plus de 30 jours supprimé(s)
-[2026-12-09 17:17:15] === Fin de la purge ===
-[2026-12-09 16:45:31] === Démarrage : dossier=, seuil= jours ===
-[2026-12-09 16:45:31]  fichier(s) de plus de  jours supprimé(s)
-[2026-12-09 16:45:31] === Fin de la purge ===
-[2026-12-09 16:46:30] === Démarrage : dossier=, seuil= jours ===
-[2026-12-09 16:46:30]  fichier(s) de plus de  jours supprimé(s)
-[2026-12-09 16:46:30] === Fin de la purge ===
-[2026-12-09 16:49:46] === Démarrage : dossier=, seuil= jours ===
-[2026-12-09 16:49:46]  fichier(s) de plus de  jours supprimé(s)
-[2026-12-09 16:49:46] === Fin de la purge ===
-[2026-12-09 16:50:05] === Démarrage : dossier=, seuil= jours ===
-[2026-12-09 16:50:05]  fichier(s) de plus de  jours supprimé(s)
-[2026-12-09 16:50:05] === Fin de la purge ===
-[2026-12-09 16:50:22] === Démarrage : dossier=, seuil= jours ===
-[2026-12-09 16:50:22]  fichier(s) de plus de  jours supprimé(s)
-[2026-12-09 16:50:22] === Fin de la purge ===
-
+```bash
+/chemin/vers/scripts-infra/bash/purge-logs.sh --delete /tmp/faux-logs 30
 ```
 
-Ces deux exécutions n'ont demandé aucune intervention, et la seconde
-montre que le script est idempotent : rien à faire, aucune erreur.
+Avant toute planification avec `--delete`, vérifier manuellement le chemin ciblé et la liste des fichiers concernés. Utiliser un dossier de test dédié, contenant uniquement des fichiers fictifs.
+
+## À propos des anciennes traces
+
+Les anciennes sorties de journal qui mentionnaient des suppressions ou des paramètres vides correspondent à une version antérieure du script. Elles ne constituent pas une preuve du comportement de la version actuelle et ont été écartées de cette documentation.
+
+Pour valider le TP, effectuer plusieurs exécutions en mode simulation, puis vérifier que les mêmes fichiers sont détectés tant qu'ils restent présents. Cela démontre le caractère non destructif de la simulation ; cela ne doit pas être présenté comme une preuve de suppression idempotente.
