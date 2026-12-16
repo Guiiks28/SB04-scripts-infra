@@ -1,63 +1,90 @@
-# scripts-infra
+# Scripts d'administration système
 
-Mes scripts d'administration système, écrits pendant la saison Scripting.
-Un dossier par langage, un script par tâche.
+Dépôt de scripts et de travaux pratiques réalisés pendant la formation **Administrateur d'Infrastructures Sécurisées (AIS)**.
 
-## Contenu
+L'objectif est de documenter des tâches courantes d'administration Linux et Windows : automatisation, collecte d'informations, gestion de fichiers, journalisation et administration Active Directory.
 
-| Script / atelier | Rôle |
-|---|---|
-| `bash/purge-logs.sh` | Purge contrôlée de fichiers de logs anciens |
-| `powershell/info-systeme.ps1` | Affiche les informations de base du poste |
-| [Atelier PowerShell – Active Directory](powershell/active-directory/README.md) | Automatisation de comptes, groupes, dossiers, partages, lecteurs réseau et audit AD |
+> Les scripts sont des supports d'apprentissage et de laboratoire. Ils doivent être relus, testés dans un environnement isolé et adaptés avant toute utilisation en production.
 
-## Utilisation
+## Sommaire
 
-```bash
-./bash/purge-logs.sh /var/log 30
-```
+- [Bash – Gestion des fichiers de logs](#bash--gestion-des-fichiers-de-logs)
+- [PowerShell – Administration Windows](#powershell--administration-windows)
+- [PowerShell – Active Directory](#powershell--active-directory)
+- [Documentation](#documentation)
+- [Environnements et prérequis](#environnements-et-prérequis)
+- [Précautions](#précautions)
 
-```powershell
-.\powershell\info-systeme.ps1
-```
+## Bash – Gestion des fichiers de logs
 
-## Prérequis
+| Script | Fonction | Documentation |
+|---|---|---|
+| [purge-logs.sh](bash/purge-logs.sh) | Recherche et supprime les fichiers *.log* dépassant un âge défini. | [Planification avec cron](docs/cron.md) |
+| [generer-faux-logs.sh](bash/generer-faux-logs.sh) | Génère un jeu de fichiers de test avec des dates de modification différentes. | — |
 
-- Bash, testé sur Debian 12
-- PowerShell 5.1 ou supérieur pour les scripts `.ps1`
-- Droits de lecture sur les dossiers analysés
-- Pour l'atelier Active Directory : environnement Windows avec le module PowerShell ActiveDirectory et des droits d'administration adaptés
-
-## Avertissement
-
-La suppression est commentée dans `purge-logs.sh`. Relisez le script avant de la réactiver.
-
-Les ateliers Active Directory sont réalisés en environnement de laboratoire. Les commandes de création, de modification des comptes et des permissions doivent être adaptées et testées avant toute utilisation sur un environnement réel.
-
-## bash/purge-logs.sh
-
-Supprime les fichiers `*.log` de plus de N jours dans un dossier donné.
-Idempotent : relançable autant de fois que nécessaire, sans effet de bord.
-
-### Usage
+### Exemple d'utilisation
 
 ```bash
-./bash/purge-logs.sh <dossier> [jours]
+# Générer des fichiers de test
+./bash/generer-faux-logs.sh
+
+# Exécuter la purge sur le dossier de test
 ./bash/purge-logs.sh /tmp/faux-logs 30
 ```
 
-| Paramètre | Obligatoire | Défaut | Description |
-|---|---|---|---|
-| `<dossier>` | oui | - | dossier à purger |
-| `[jours]` | non | `30` | âge minimum des fichiers supprimés |
+**Attention :** `purge-logs.sh` contient actuellement une commande `find ... -delete` active. Elle supprime réellement les fichiers correspondants. Utiliser uniquement un répertoire de test tant que le script n'a pas été sécurisé et validé.
 
-| Code retour | Signification |
+## PowerShell – Administration Windows
+
+| Script | Fonction | Documentation |
+|---|---|---|
+| [Get-InventaireMachine.ps1](powershell/Get-InventaireMachine.ps1) | Collecte des informations système, volumes, services et comptes locaux, puis export CSV horodaté avec journalisation. | [Planification d'une tâche](docs/planification.md) |
+| [Test-ContexteTache.ps1](powershell/Test-ContexteTache.ps1) | Affiche l'identité et le contexte d'exécution d'une tâche planifiée. | — |
+
+### Exemple d'utilisation
+
+```powershell
+.\powershell\Get-InventaireMachine.ps1 -DossierSortie 'C:\Inventaires'
+```
+
+Le script d'inventaire nécessite PowerShell 5.1 ou supérieur. Certaines commandes et informations collectées dépendent de la version de Windows et des droits du compte d'exécution.
+
+## PowerShell – Active Directory
+
+[**Consulter l'atelier PowerShell – Administration Active Directory**](powershell/active-directory/README.md)
+
+Atelier réalisé en laboratoire autour de :
+- la découverte du domaine et la création de groupes ;
+- l'automatisation de comptes utilisateurs depuis un fichier CSV ;
+- la création de dossiers personnels et la gestion des permissions NTFS ;
+- la préparation de partages et de lecteurs réseau ;
+- les scripts d'ouverture de session ;
+- l'audit et la remédiation contrôlée de comptes.
+
+Les captures et les explications sont disponibles dans le [dossier de l'atelier](powershell/active-directory/).
+
+## Documentation
+
+- [Planification de la purge Bash avec cron](docs/cron.md)
+- [Planification de l'inventaire PowerShell](docs/planification.md)
+- [Gabarit de conception de prompts pour les scripts](docs/docs/gabarit-prompt.md)
+
+## Environnements et prérequis
+
+| Domaine | Environnement / prérequis |
 |---|---|
-| 0 | purge effectuée (ou rien à faire) |
-| 1 | usage incorrect |
-| 2 | dossier introuvable |
-| 3 | droits insuffisants |
+| Bash | Debian 12 ; Bash et utilitaires GNU usuels (`find`, `touch`, `date`) |
+| PowerShell | Windows avec PowerShell 5.1 ou supérieur |
+| Active Directory | Domaine de laboratoire Windows et module PowerShell `ActiveDirectory` |
+| Planification | cron sous Linux ; Planificateur de tâches sous Windows |
 
-Journalise dans `/tmp/purge-logs.log`. Planification : voir `docs/cron.md`.
+## Précautions
 
-⚠️ À tester exclusivement sur un dossier jetable, jamais sur `/var/log`.
+- Vérifier les chemins et les paramètres avant d'exécuter un script qui modifie ou supprime des données.
+- Tester les opérations destructrices uniquement sur des données jetables.
+- Ne jamais versionner de mots de passe, clés privées, jetons ou fichiers contenant des données sensibles.
+- Adapter les permissions, les comptes et les chemins à l'environnement cible.
+- Les exemples et captures correspondent à des environnements de laboratoire ; ils ne constituent pas une procédure de déploiement prête pour la production.
+
+---
+*Travaux pratiques et scripts d'administration – formation AIS.*
