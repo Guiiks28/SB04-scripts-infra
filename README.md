@@ -19,7 +19,7 @@ L'objectif est de documenter des tâches courantes d'administration Linux et Win
 
 | Script | Fonction | Documentation |
 |---|---|---|
-| [purge-logs.sh](bash/purge-logs.sh) | Recherche et supprime les fichiers *.log* dépassant un âge défini. | [Planification avec cron](docs/cron.md) |
+| [purge-logs.sh](bash/purge-logs.sh) | Recherche les fichiers *.log* dépassant un âge défini ; suppression uniquement avec `--delete`. | [Planification avec cron](docs/cron.md) |
 | [generer-faux-logs.sh](bash/generer-faux-logs.sh) | Génère un jeu de fichiers de test avec des dates de modification différentes. | — |
 
 ### Exemple d'utilisation
@@ -29,10 +29,10 @@ L'objectif est de documenter des tâches courantes d'administration Linux et Win
 ./bash/generer-faux-logs.sh
 
 # Exécuter la purge sur le dossier de test
-./bash/purge-logs.sh /tmp/faux-logs 30
+./bash/purge-logs.sh /tmp/faux-logs 30  # simulation
 ```
 
-**Attention :** `purge-logs.sh` contient actuellement une commande `find ... -delete` active. Elle supprime réellement les fichiers correspondants. Utiliser uniquement un répertoire de test tant que le script n'a pas été sécurisé et validé.
+**Sécurité :** `purge-logs.sh` fonctionne en simulation par défaut. L'option `--delete` est nécessaire pour déclencher une suppression réelle. Vérifier systématiquement la liste des fichiers et le chemin ciblé avant de l'utiliser.
 
 ## PowerShell – Administration Windows
 
@@ -67,7 +67,7 @@ Les captures et les explications sont disponibles dans le [dossier de l'atelier]
 
 - [Planification de la purge Bash avec cron](docs/cron.md)
 - [Planification de l'inventaire PowerShell](docs/planification.md)
-- [Gabarit de conception de prompts pour les scripts](docs/docs/gabarit-prompt.md)
+- [Gabarit de conception de prompts pour les scripts](docs/gabarit-prompt.md)
 
 ## Environnements et prérequis
 
