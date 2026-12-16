@@ -69,24 +69,6 @@ La démarche privilégie une vérification avant modification : le mode `WhatIf`
 
 ![Audit initial, remédiation et contrôle après correction](screenshots/09-audit-remediation-active-directory-corrige.png)
 
-## Arborescence
-
-```text
-active-directory/
-├── README.md
-└── screenshots/
-    ├── 01-reconnaissance-active-directory.png
-    ├── 02-groupes-services-active-directory.png
-    ├── 03-creation-comptes-powershell.png
-    ├── 04-dossiers-personnels-permissions.png
-    ├── 04-dossiers-personnels-permissions-verif.png
-    ├── 05-partages-services-permissions.png
-    ├── 06-script-ouverture-session.png
-    ├── 07-lecteurs-reseau-poste-client.png
-    ├── 08-comptes-test-audit-ad.png
-    ├── 09-audit-remediation-active-directory-corrige.png
-    └── 10-audit-script.png
-```
 
 ## Périmètre et précautions
 
