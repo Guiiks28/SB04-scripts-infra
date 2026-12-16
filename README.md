@@ -38,16 +38,21 @@ L'objectif est de documenter des tâches courantes d'administration Linux et Win
 
 | Script | Fonction | Documentation |
 |---|---|---|
+| [info-systeme.ps1](powershell/info-systeme.ps1) | Affiche le nom du poste, le système d'exploitation, sa version et la mémoire physique installée. | — |
 | [Get-InventaireMachine.ps1](powershell/Get-InventaireMachine.ps1) | Collecte des informations système, volumes, services et comptes locaux, puis export CSV horodaté avec journalisation. | [Planification d'une tâche](docs/planification.md) |
 | [Test-ContexteTache.ps1](powershell/Test-ContexteTache.ps1) | Affiche l'identité et le contexte d'exécution d'une tâche planifiée. | — |
 
-### Exemple d'utilisation
+### Exemples d'utilisation
 
 ```powershell
+# Afficher les informations de base du poste
+.\powershell\info-systeme.ps1
+
+# Générer un inventaire complet
 .\powershell\Get-InventaireMachine.ps1 -DossierSortie 'C:\Inventaires'
 ```
 
-Le script d'inventaire nécessite PowerShell 5.1 ou supérieur. Certaines commandes et informations collectées dépendent de la version de Windows et des droits du compte d'exécution.
+Les scripts PowerShell nécessitent Windows avec PowerShell 5.1 ou supérieur. Certaines commandes et informations collectées dépendent de la version de Windows et des droits du compte d'exécution.
 
 ## PowerShell – Active Directory
 
