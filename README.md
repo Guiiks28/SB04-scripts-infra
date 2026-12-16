@@ -5,10 +5,11 @@ Un dossier par langage, un script par tâche.
 
 ## Contenu
 
-| Script | Rôle |
+| Script / atelier | Rôle |
 |---|---|
-| `bash/purge-logs.sh` | Liste les fichiers de log de plus de N jours |
+| `bash/purge-logs.sh` | Purge contrôlée de fichiers de logs anciens |
 | `powershell/info-systeme.ps1` | Affiche les informations de base du poste |
+| [Atelier PowerShell – Active Directory](powershell/active-directory/README.md) | Automatisation de comptes, groupes, dossiers, partages, lecteurs réseau et audit AD |
 
 ## Utilisation
 
@@ -25,10 +26,13 @@ Un dossier par langage, un script par tâche.
 - Bash, testé sur Debian 12
 - PowerShell 5.1 ou supérieur pour les scripts `.ps1`
 - Droits de lecture sur les dossiers analysés
+- Pour l'atelier Active Directory : environnement Windows avec le module PowerShell ActiveDirectory et des droits d'administration adaptés
 
 ## Avertissement
 
 La suppression est commentée dans `purge-logs.sh`. Relisez le script avant de la réactiver.
+
+Les ateliers Active Directory sont réalisés en environnement de laboratoire. Les commandes de création, de modification des comptes et des permissions doivent être adaptées et testées avant toute utilisation sur un environnement réel.
 
 ## bash/purge-logs.sh
 
