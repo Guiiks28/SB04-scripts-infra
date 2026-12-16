@@ -5,7 +5,7 @@
 #            et peut les supprimer sur demande explicite.
 # Usage    : ./purge-logs.sh [--delete] <dossier> [jours]
 # Défaut   : simulation (aucun fichier n'est supprimé).
-# Prérequis: Bash, find, realpath
+# Prérequis: Bash, find, realpath, mktemp
 # ------------------------------------------------------------
 
 set -o nounset
@@ -83,10 +83,25 @@ if [[ "$MODE_SUPPRESSION" == true && ! -w "$DOSSIER_REEL" ]]; then
     exit 3
 fi
 
+# Stocke la liste des candidats dans un fichier temporaire afin de
+# récupérer aussi le code de retour de find (contrairement à process substitution).
+if ! FICHIER_CANDIDATS="$(mktemp)"; then
+    echo "Erreur : impossible de créer le fichier temporaire de travail." >&2
+    log "ERREUR : création du fichier temporaire impossible"
+    exit 3
+fi
+trap 'rm -f -- "$FICHIER_CANDIDATS"' EXIT
+
+if ! find "$DOSSIER_REEL" -type f -name '*.log' -mtime +"$JOURS" -print0 > "$FICHIER_CANDIDATS"; then
+    echo "Erreur : l'analyse du dossier a échoué ; aucune suppression effectuée." >&2
+    log "ERREUR : échec de find pendant l'inventaire de $DOSSIER_REEL"
+    exit 4
+fi
+
 FICHIERS=()
 while IFS= read -r -d '' fichier; do
     FICHIERS+=("$fichier")
-done < <(find "$DOSSIER_REEL" -type f -name '*.log' -mtime +"$JOURS" -print0)
+done < "$FICHIER_CANDIDATS"
 
 NB="${#FICHIERS[@]}"
 
@@ -111,13 +126,36 @@ fi
 
 echo
 echo "Suppression demandée avec --delete."
-if ! find "$DOSSIER_REEL" -type f -name '*.log' -mtime +"$JOURS" -delete; then
-    echo "Erreur : la suppression n'a pas pu être menée à terme." >&2
-    log "ERREUR pendant la suppression dans $DOSSIER_REEL"
-    exit 4
+NB_SUPPRIMES=0
+ERREUR_SUPPRESSION=false
+
+# Supprime uniquement les chemins recensés, après un dernier contrôle
+# de leur existence, de leur type et de leur ancienneté.
+for fichier in "${FICHIERS[@]}"; do
+    if [[ ! -f "$fichier" || -L "$fichier" ]]; then
+        echo "Ignoré (fichier absent ou modifié) : $fichier"
+        continue
+    fi
+
+    if ! find "$fichier" -maxdepth 0 -type f -name '*.log' -mtime +"$JOURS" -delete; then
+        echo "Erreur pendant la suppression : $fichier" >&2
+        ERREUR_SUPPRESSION=true
+        continue
+    fi
+
+    if [[ ! -e "$fichier" ]]; then
+        ((NB_SUPPRIMES += 1))
+    fi
+done
+
+echo "$NB_SUPPRIMES fichier(s) supprimé(s) sur $NB candidat(s)."
+log "$NB_SUPPRIMES fichier(s) supprimé(s) sur $NB candidat(s) dans $DOSSIER_REEL"
+
+if [[ "$ERREUR_SUPPRESSION" == true ]]; then
+    log "ERREUR : au moins une suppression a échoué"
+    log "=== Fin avec erreurs ==="
+    exit 5
 fi
 
-echo "Suppression terminée."
-log "$NB fichier(s) supprimé(s) dans $DOSSIER_REEL"
 log "=== Fin ==="
 exit 0
