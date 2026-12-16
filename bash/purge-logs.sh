@@ -1,69 +1,123 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ------------------------------------------------------------
 # purge-logs.sh
-# Objet    : supprime les fichiers de log de plus de N jours dans un dossier
-# Auteur   : prenom.nom@exemple.fr
-# Usage    : ./purge-logs.sh <dossier> [jours]
-# Prérequis: droit d'écriture sur le dossier cible, testé sur Debian 12
-# Retour   : 0 = OK / 1 = usage incorrect / 2 = dossier introuvable
-#            3 = droits insuffisants
+# Objet    : repère les fichiers .log plus anciens qu'un seuil
+#            et peut les supprimer sur demande explicite.
+# Usage    : ./purge-logs.sh [--delete] <dossier> [jours]
+# Défaut   : simulation (aucun fichier n'est supprimé).
+# Prérequis: Bash, find, realpath
 # ------------------------------------------------------------
 
+set -o nounset
+
 FICHIER_LOG="/tmp/purge-logs.log"
+MODE_SUPPRESSION=false
+POSITIONNELS=()
 
 log() {
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "$FICHIER_LOG"
+    printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$FICHIER_LOG"
 }
 
-if [ "$#" -lt 1 ]; then
-    echo "Usage : $0 <dossier> [jours]" >&2
-    echo "Exemple : $0 /tmp/faux-logs 30" >&2
+usage() {
+    cat <<EOF
+Usage : $0 [--delete] <dossier> [jours]
+
+Options :
+  --delete   Active réellement la suppression (sans cette option : simulation).
+  -h, --help Affiche cette aide.
+
+Exemples :
+  $0 /tmp/faux-logs 30
+  $0 --delete /tmp/faux-logs 30
+EOF
+}
+
+while (($#)); do
+    case "$1" in
+        --delete) MODE_SUPPRESSION=true ;;
+        -h|--help) usage; exit 0 ;;
+        --*) echo "Erreur : option inconnue '$1'." >&2; usage >&2; exit 1 ;;
+        *) POSITIONNELS+=("$1") ;;
+    esac
+    shift
+done
+
+if (("${#POSITIONNELS[@]}" < 1 || "${#POSITIONNELS[@]}" > 2)); then
+    usage >&2
     exit 1
 fi
 
-DOSSIER="$1"
-JOURS="${2:-30}"
-log "=== Démarrage : dossier=$DOSSIER, seuil=$JOURS jours ==="
-# Le nombre de jours doit être un entier positif.
-# Si ce n'est pas le cas, la comparaison numérique échoue : on jette son
-# message d'erreur et on affiche le nôtre, qui est lisible.
-if ! [ "$JOURS" -ge 0 ] 2>/dev/null; then
-    echo "Erreur : '$JOURS' n'est pas un nombre de jours valide" >&2
-    echo "Usage : $0 <dossier> [jours]" >&2
+DOSSIER="${POSITIONNELS[0]}"
+JOURS="${POSITIONNELS[1]:-30}"
+
+if [[ ! "$JOURS" =~ ^[0-9]+$ ]]; then
+    echo "Erreur : '$JOURS' doit être un entier positif ou nul." >&2
     exit 1
 fi
 
-echo "Purge de $DOSSIER, fichiers de plus de $JOURS jours"
-
-if [ ! -d "$DOSSIER" ]; then
-    echo "Erreur : le dossier $DOSSIER est introuvable" >&2
+if [[ ! -d "$DOSSIER" ]]; then
+    echo "Erreur : le dossier '$DOSSIER' est introuvable." >&2
     exit 2
 fi
 
-if [ ! -w "$DOSSIER" ]; then
-    echo "Erreur : pas de droit d'écriture sur $DOSSIER" >&2
-    log "ERREUR : droits insuffisants sur $DOSSIER"
+if ! DOSSIER_REEL="$(realpath -e -- "$DOSSIER")"; then
+    echo "Erreur : impossible de résoudre le chemin '$DOSSIER'." >&2
+    exit 2
+fi
+
+case "$DOSSIER_REEL" in
+    /|/var|/var/log|/home|/root)
+        echo "Erreur : le chemin '$DOSSIER_REEL' est protégé." >&2
+        echo "Choisissez un sous-dossier dédié, par exemple /tmp/faux-logs." >&2
+        exit 1
+        ;;
+esac
+
+log "=== Démarrage : dossier=$DOSSIER_REEL, seuil=$JOURS jours, suppression=$MODE_SUPPRESSION ==="
+echo "Dossier : $DOSSIER_REEL"
+echo "Seuil   : fichiers .log de plus de $JOURS jours"
+
+if [[ "$MODE_SUPPRESSION" == true && ! -w "$DOSSIER_REEL" ]]; then
+    echo "Erreur : pas de droit d'écriture sur '$DOSSIER_REEL'." >&2
+    log "ERREUR : droits insuffisants sur $DOSSIER_REEL"
     exit 3
 fi
 
-NB=$(find "$DOSSIER" -type f -name "*.log" -mtime +"$JOURS" | wc -l)
+FICHIERS=()
+while IFS= read -r -d '' fichier; do
+    FICHIERS+=("$fichier")
+done < <(find "$DOSSIER_REEL" -type f -name '*.log' -mtime +"$JOURS" -print0)
 
-if [ "$NB" -eq 0 ]; then
-    echo "Aucun fichier de plus de $JOURS jours dans $DOSSIER, rien à faire"
-else
-    echo "$NB fichier(s) à supprimer :"
-    find "$DOSSIER" -type f -name "*.log" -mtime +"$JOURS" -print
+NB="${#FICHIERS[@]}"
 
-    # ⚠️ SUPPRESSION VOLONTAIREMENT COMMENTÉE
-    # On la décommentera seulement quand la liste ci-dessus sera correcte.
-    find "$DOSSIER" -type f -name "*.log" -mtime +"$JOURS" -delete
+if ((NB == 0)); then
+    echo "Aucun fichier correspondant. Rien à faire."
+    log "Aucun fichier correspondant"
+    log "=== Fin ==="
+    exit 0
 fi
 
-if [ "$NB" -eq 0 ]; then
-    log "Aucun fichier à supprimer"
-else
-    log "$NB fichier(s) de plus de $JOURS jours supprimé(s)"
+echo "$NB fichier(s) correspondant(s) :"
+printf '  %s\n' "${FICHIERS[@]}"
+
+if [[ "$MODE_SUPPRESSION" == false ]]; then
+    echo
+    echo "SIMULATION : aucun fichier n'a été supprimé."
+    echo "Pour confirmer la suppression, relancez avec --delete."
+    log "Simulation : $NB fichier(s) détecté(s), aucune suppression"
+    log "=== Fin ==="
+    exit 0
 fi
 
-log "=== Fin de la purge ==="
+echo
+echo "Suppression demandée avec --delete."
+if ! find "$DOSSIER_REEL" -type f -name '*.log' -mtime +"$JOURS" -delete; then
+    echo "Erreur : la suppression n'a pas pu être menée à terme." >&2
+    log "ERREUR pendant la suppression dans $DOSSIER_REEL"
+    exit 4
+fi
+
+echo "Suppression terminée."
+log "$NB fichier(s) supprimé(s) dans $DOSSIER_REEL"
+log "=== Fin ==="
 exit 0
