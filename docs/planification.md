@@ -2,47 +2,39 @@
 
 ## Définition de la tâche
 
+Exemple de configuration utilisée pendant le TP :
+
 | Élément | Valeur |
 |---|---|
 | Nom | `INV-Inventaire` |
 | Programme | `powershell.exe` |
-| Arguments | `-NoProfile -File "C:\Users\admin\scripts-infra\powershell\Get-InventaireMachine.ps1" -DossierSortie "C:\Inventaires"` |
-| Déclencheur | tous les jours à 3h00 |
-| Compte d'exécution | `SYSTEM` (aucun mot de passe à stocker, aucun accès réseau requis) |
+| Arguments | `-NoProfile -File "C:\Scripts\Get-InventaireMachine.ps1" -DossierSortie "C:\Inventaires"` |
+| Déclencheur | Tous les jours à 3h00 |
+| Compte d'exécution observé | Compte utilisateur du laboratoire |
+
+**Important :** le journal d'exécution conservé pendant le TP indique une identité utilisateur et non `SYSTEM`. La configuration doit donc être décrite à partir du compte réellement sélectionné dans les propriétés de la tâche. Ne choisissez pas `SYSTEM` dans la documentation si ce n'est pas le compte configuré.
 
 ## Pourquoi ces choix
 
-`-NoProfile` : le profil PowerShell n'est pas chargé. L'exécution est plus rapide
-et surtout identique quel que soit le compte qui lance la tâche.
+`-NoProfile` : le profil PowerShell n'est pas chargé. L'exécution dépend donc moins des personnalisations propres à une session utilisateur.
 
-Chemin absolu et `-DossierSortie` explicite : une tâche planifiée démarre dans
-`C:\Windows\system32`, et sous `SYSTEM` la variable `$env:USERPROFILE` pointe
-vers `C:\Windows\system32\config\systemprofile`. Sans chemin absolu, les rapports
-partent dans un dossier que personne ne consulte.
+Chemin absolu et `-DossierSortie` explicite : une tâche planifiée peut démarrer dans un répertoire différent de celui de l'utilisateur. Définir un chemin de sortie évite de dépendre du répertoire courant ou du profil du compte d'exécution.
+
+Le compte choisi doit disposer des droits nécessaires pour lire les informations inventoriées et écrire dans le dossier de sortie. Pour un déploiement réel, appliquer le principe du moindre privilège et tester les permissions avec ce compte.
 
 ## Preuve d'exécution
 
-Testé d'abord en répétition toutes les 5 minutes. Extrait du journal :
+Le journal du script confirme que l'inventaire s'est terminé avec le code de retour `0` et que les quatre rapports ont été générés.
+
+Extrait anonymisé :
 
 ```text
-[2026-12-10 19:29:02] === Démarrage sur DESKTOP-BS5D9R3, identité DESKTOP-BS5D9R3\Guillaume, sortie C:\Inventaires ===
-[2026-12-10 19:29:04] Rapport écrit : C:\Inventaires\inventaire-comptes-DESKTOP-BS5D9R3-20261210-192902.csv
-[2026-12-10 19:29:04] Rapport écrit : C:\Inventaires\inventaire-services-DESKTOP-BS5D9R3-20261210-192902.csv
-[2026-12-10 19:29:05] Rapport écrit : C:\Inventaires\inventaire-volumes-DESKTOP-BS5D9R3-20261210-192902.csv
-[2026-12-10 19:29:05] Rapport écrit : C:\Inventaires\inventaire-machine-DESKTOP-BS5D9R3-20261210-192902.csv
-[2026-12-10 19:29:05] === Fin de l'inventaire, code de retour 0 ===
+[date] === Démarrage sur POSTE-LAB, identité DOMAINE-LAB\CompteTP, sortie C:\Inventaires ===
+[date] Rapport écrit : C:\Inventaires\inventaire-comptes-POSTE-LAB-[horodatage].csv
+[date] Rapport écrit : C:\Inventaires\inventaire-services-POSTE-LAB-[horodatage].csv
+[date] Rapport écrit : C:\Inventaires\inventaire-volumes-POSTE-LAB-[horodatage].csv
+[date] Rapport écrit : C:\Inventaires\inventaire-machine-POSTE-LAB-[horodatage].csv
+[date] === Fin de l'inventaire, code de retour 0 ===
 ```
 
-Aucune de ces deux exécutions n'a demandé d'intervention, et l'identité
-enregistrée n'est pas la mienne : c'est bien le planificateur qui a lancé
-le script.
-
-Journal du planificateur :
-
-```text
-TimeCreated           Id  Message
------------           --  -------
-TimeCreated          Id Message
------------          -- -------
-10/12/2026 19:47:45 140 L'utilisateur «DESKTOP-BS5D9R3\Guillaume» a mis à jour la tâche «\INV-Inventaire» du Planificateur de tâches.
-```
+Le journal du Planificateur de tâches montre également une mise à jour de la tâche par le compte utilisateur du laboratoire. Ces éléments démontrent l'exécution et la génération des rapports, mais ne suffisent pas à prouver que la tâche fonctionne sous `SYSTEM`.
