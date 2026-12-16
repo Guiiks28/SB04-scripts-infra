@@ -4,18 +4,15 @@
     Inventaire d'un poste Windows : machine, services et comptes.
 .DESCRIPTION
     Collecte les informations de la machine, l'état d'une liste de services
-    et les comptes locaux (ou Active Directory), puis exporte le tout
+    et les comptes et groupes locaux, puis exporte le tout
     en rapports CSV horodatés dans un dossier de sortie paramétrable.
 .PARAMETER DossierSortie
     Dossier de destination des rapports CSV et du journal.
 .PARAMETER Services
     Liste des services dont on veut l'état.
-.PARAMETER AvecAD
-    Ajoute l'inventaire des comptes et groupes Active Directory.
 .EXAMPLE
     .\Get-InventaireMachine.ps1 -DossierSortie 'C:\Inventaires'
 .NOTES
-    Auteur : prenom.nom@exemple.fr
     Retour : 0 = OK / 1 = usage incorrect / 2 = dossier de sortie inaccessible
              3 = au moins un service introuvable
 #>
@@ -39,7 +36,7 @@ $machine = $env:COMPUTERNAME
 $identite = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 
 if ([string]::IsNullOrWhiteSpace($DossierSortie) -or $Services.Count -eq 0) {
-    Write-Warning 'Usage : .\Get-InventaireMachine.ps1 [-DossierSortie <chemin>] [-Services <liste>] [-AvecAD]'
+    Write-Warning 'Usage : .\Get-InventaireMachine.ps1 [-DossierSortie <chemin>] [-Services <liste>]'
     exit 1
 }
 
