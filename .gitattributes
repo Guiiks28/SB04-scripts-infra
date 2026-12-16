@@ -1,0 +1,6 @@
+# Détection automatique du format texte
+* text=auto
+
+# Scripts Bash : fins de ligne Linux
+*.sh text eol=lf
+*.bash text eol=lf
