@@ -12,3 +12,10 @@ rapports/*.csv
 # Fichiers système
 .DS_Store
 Thumbs.db
+
+# Pour terraform 
+
+.terraform/
+*.tfstate
+*.tfvars
+!*.tfvars.exemple

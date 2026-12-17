@@ -1,0 +1,10 @@
+# Etudiant 1
+pve_endpoint  = "https://54.36.121.228:8006//"
+pve_api_token = "user1@pam!terraform=bf209f33-c82f-45ff-8fc2-23cbc225ca31
+"
+pve_node      = "ns3093234"
+pool          = "etudiant1"
+vm_id         = 301
+adresse_ip    = "10.0.0.11"
+passerelle    = "10.0.0.1"
+pont          = "vmbr2"
