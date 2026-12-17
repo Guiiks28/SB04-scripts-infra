@@ -14,21 +14,6 @@ variable "pve_node" {
   description = "Nom du noeud Proxmox"
 }
 
-variable "pool" {
-  type        = string
-  description = "Pool sur lequel le jeton a des droits"
-}
-
-variable "vm_id" {
-  type        = number
-  description = "Identifiant du conteneur : 1xx pour l'etudiant 1, 2xx pour l'etudiant 2"
-}
-
-variable "adresse_ip" {
-  type        = string
-  description = "Adresse IPv4 du conteneur, sans le masque"
-}
-
 variable "passerelle" {
   type        = string
   description = "Passerelle du reseau de l'etudiant"
@@ -56,3 +41,19 @@ variable "cle_publique" {
   description = "Chemin de la cle publique SSH a injecter"
   default     = "~/.ssh/id_ed25519.pub"
 }
+variable "reseau" {
+  type        = string
+  description = "Reseau de l'etudiant, au format CIDR"
+}
+
+variable "nb_web" {
+  type        = number
+  description = "Nombre de serveurs web derriere le repartiteur"
+  default     = 2
+}
+
+variable "ctid_proxy" { type = number } # identifiant du repartiteur
+variable "hote_proxy" { type = number } # son numero d'hote dans le reseau
+
+variable "ctid_web_base" { type = number } # identifiant du 1er serveur web
+variable "hote_web_base" { type = number } # numero d'hote du 1er serveur web

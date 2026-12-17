@@ -1,21 +1,163 @@
-- name: Configuration du serveur web
+- name: Socle commun sur toutes les machines
+  hosts: all
+
+  tasks:
+    - name: Les paquets de base sont installes
+      ansible.builtin.apt:
+        name:
+          - curl
+          - htop
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Le message d'accueil identifie la machine
+      ansible.builtin.copy:
+        content: "TechSecure - {{ inventory_hostname }} - gere par Ansible, ne pas modifier a la main\n"
+        dest: /etc/motd
+        mode: '0644'
+
+- name: Serveurs web
   hosts: web
 
   tasks:
-    - name: Le paquet nginx est installe
+    - name: nginx est installe
       ansible.builtin.apt:
         name: nginx
         state: present
-        update_cache: true
 
-    - name: La page d'accueil est en place
+    - name: La page d'accueil identifie la machine
       ansible.builtin.copy:
-        content: "<h1>Serveur de {{ ansible_hostname }}</h1>\n"
+        content: |
+          <!DOCTYPE html>
+          <html lang="fr">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>TechSecure — Formation AIS</title>
+            <style>
+              :root {
+                --bg: #0b1120;
+                --card: #111827;
+                --border: #1e293b;
+                --text: #f1f5f9;
+                --muted: #94a3b8;
+                --accent: #22d3ee;
+                --accent-soft: rgba(34, 211, 238, 0.12);
+              }
+              * { box-sizing: border-box; }
+              body {
+                margin: 0;
+                min-height: 100vh;
+                display: grid;
+                place-items: center;
+                padding: 1.5rem;
+                font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                background: radial-gradient(circle at top, #172554 0%, var(--bg) 60%);
+                color: var(--text);
+              }
+              .card {
+                width: 100%;
+                max-width: 520px;
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 16px;
+                padding: 2rem;
+                box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+              }
+              .badge {
+                display: inline-block;
+                font-size: 0.8rem;
+                font-weight: 600;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                color: var(--accent);
+                background: var(--accent-soft);
+                border: 1px solid rgba(34, 211, 238, 0.3);
+                padding: 0.3rem 0.7rem;
+                border-radius: 999px;
+              }
+              h1 {
+                margin: 0.9rem 0 0.4rem;
+                font-size: 1.9rem;
+                line-height: 1.2;
+              }
+              .subtitle {
+                margin: 0 0 1.5rem;
+                color: var(--muted);
+                font-size: 0.98rem;
+              }
+              .host-box {
+                background: #090d16;
+                border: 1px solid #263248;
+                border-radius: 12px;
+                padding: 1rem 1.2rem;
+              }
+              .host-label {
+                display: block;
+                font-size: 0.8rem;
+                color: var(--muted);
+                margin-bottom: 0.35rem;
+              }
+              .host-value {
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 1.1rem;
+                color: var(--accent);
+                word-break: break-word;
+              }
+            </style>
+          </head>
+          <body>
+            <main class="card">
+              <span class="badge">Formation AIS</span>
+              <h1>TechSecure</h1>
+              <p class="subtitle">Infrastructure déployée avec Ansible et servie par Nginx.</p>
+              <div class="host-box">
+                <span class="host-label">Nœud ayant répondu</span>
+                <strong class="host-value">{{ inventory_hostname }}</strong>
+              </div>
+            </main>
+          </body>
+          </html>
         dest: /var/www/html/index.html
         mode: '0644'
 
-    - name: nginx est demarre et active au boot
+    - name: nginx est demarre et actif au boot
       ansible.builtin.service:
         name: nginx
         state: started
         enabled: true
+
+- name: Repartiteur de charge
+  hosts: proxy
+
+  tasks:
+    - name: nginx est installe
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+
+    - name: Le site par defaut est desactive
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Redemarrer nginx
+
+    - name: La configuration du repartiteur est generee
+      ansible.builtin.template:
+        src: templates/repartiteur.conf.j2
+        dest: /etc/nginx/conf.d/repartiteur.conf
+        mode: '0644'
+      notify: Redemarrer nginx
+
+    - name: nginx est demarre et actif au boot
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Redemarrer nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
