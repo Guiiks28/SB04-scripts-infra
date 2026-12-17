@@ -15,7 +15,13 @@ Thumbs.db
 
 # Pour terraform 
 
+# Terraform
 .terraform/
 *.tfstate
+*.tfstate.*
 *.tfvars
 !*.tfvars.exemple
+.terraform.lock.hcl
+
+# Ansible
+*.retry
