@@ -48,6 +48,26 @@ Le client accède au service via `http://10.0.0.20`. Le proxy transmet les requ�
 ```text
 iac/
 ├── README.md
+├── screenshots/
+│   ├── 02-variableconf.png
+│   ├── 03-terraform-configuration.png
+│   ├── 03-terraform-plan.png
+│   ├── 04-terraform-apply.png
+│   ├── 4-configoutput.png
+│   ├── 05-terraform-ssh-verification.png
+│   ├── 06-ansible-inventory.png
+│   ├── 07-ansible-connectivity.png
+│   ├── 08-ansible-common-playbook.png
+│   ├── 09-web-servers-deployment.png
+│   ├── 10-web-servers-identity.png
+│   ├── 11-jinja2-load-balancer-template.png
+│   ├── 12-nginx-load-balancer-deployment.png
+│   ├── 13-nginx-generated-config.png
+│   ├── 14-load-balancing-round-robin.png
+│   ├── 15-destroyterra.png
+│   ├── 16-appli.png
+│   ├── 16-infrastructure-reconstruction-proof.png
+│   └── 17-github-repository-structure.png
 ├── terraform/
 │   ├── main.tf
 │   ├── variable.tf
@@ -79,6 +99,12 @@ Le fichier `terraform.tfvars.exemple` est un exemple de départ fourni comme aid
 
 Créer localement un fichier `terraform.tfvars` adapté à son environnement. Ce fichier réel est ignoré par Git et ne doit jamais être publié, notamment parce qu'il contient le jeton API Proxmox.
 
+**Variables et configuration Terraform**
+
+![Déclaration des variables Terraform](screenshots/02-variableconf.png)
+
+![Configuration des ressources Terraform](screenshots/03-terraform-configuration.png)
+
 Commandes usuelles :
 
 ```bash
@@ -90,9 +116,25 @@ terraform plan
 terraform apply
 ```
 
+**Plan et création des ressources**
+
+![Plan Terraform](screenshots/03-terraform-plan.png)
+
+![Application du plan Terraform](screenshots/04-terraform-apply.png)
+
+**Valeurs de sortie et informations de configuration**
+
+![Sorties de configuration](screenshots/4-configoutput.png)
+
 Ne pas publier de fichier d'état Terraform (`*.tfstate`), de jeton API, de clé privée ou de données d'accès.
 
-## Étape 2 – Inventaire Ansible et connectivité
+## Étape 2 – Vérification des conteneurs et accès SSH
+
+Après le provisionnement, vérifier la présence des conteneurs et l'accès aux machines créées.
+
+![Vérification SSH des conteneurs](screenshots/05-terraform-ssh-verification.png)
+
+## Étape 3 – Inventaire Ansible et connectivité
 
 Le fichier `ansible/inventaire.ini` sépare les machines par fonction :
 
@@ -102,28 +144,38 @@ Le fichier `ansible/inventaire.ini` sépare les machines par fonction :
 
 Cette séparation permet de cibler les tâches selon le rôle des machines plutôt que de répéter leurs adresses dans les tâches.
 
+![Inventaire Ansible](screenshots/06-ansible-inventory.png)
+
 Exemple de vérification de connectivité :
 
 ```bash
 ansible all -m ping
 ```
 
-## Étape 3 – Configuration des serveurs Web
+![Test de connectivité Ansible](screenshots/07-ansible-connectivity.png)
+
+## Étape 4 – Configuration des serveurs Web
 
 Le play `Serveurs web` de `ansible/site.yml` cible le groupe `web`.
 
 Il installe Nginx, déploie une page HTML de démonstration et démarre le service. La page affiche `inventory_hostname`, ce qui permet d'identifier le serveur ayant répondu à une requête.
 
+![Playbook Ansible et tâches communes](screenshots/08-ansible-common-playbook.png)
+
+![Déploiement des serveurs Web](screenshots/09-web-servers-deployment.png)
+
+![Identification des serveurs Web](screenshots/10-web-servers-identity.png)
+
 Cette identification rend le test de répartition observable : le contenu retourné par le proxy indique quel backend a traité la requête.
 
-## Étape 4 – Génération de la configuration du répartiteur avec Jinja2
+## Étape 5 – Génération de la configuration du répartiteur avec Jinja2
 
 Le template `ansible/templates/repartiteur.conf.j2` construit le bloc Nginx `upstream` à partir du groupe Ansible `web`.
 
 ```jinja2
 upstream serveurs_web {
 {% for serveur in groups['web'] %}
-server {{ hostvars[serveur]['ansible_host'] }};
+    server {{ hostvars[serveur]['ansible_host'] }};
 {% endfor %}
 }
 ```
@@ -132,7 +184,9 @@ La boucle parcourt les hôtes du groupe `web`. Pour chaque hôte, `hostvars[serv
 
 L'intérêt est de ne pas inscrire les adresses IP en dur dans le template : l'ajout d'un serveur au groupe `web` permet de générer automatiquement une entrée supplémentaire, sous réserve que l'hôte soit correctement configuré et joignable.
 
-## Étape 5 – Déploiement du proxy Nginx
+![Template Jinja2 du répartiteur](screenshots/11-jinja2-load-balancer-template.png)
+
+## Étape 6 – Déploiement et validation du proxy Nginx
 
 Le play `Repartiteur de charge` cible le groupe `proxy`. Il :
 
@@ -144,7 +198,7 @@ Le play `Repartiteur de charge` cible le groupe `proxy`. Il :
 
 La directive `proxy_pass http://serveurs_web;` transmet les requêtes au groupe upstream défini précédemment.
 
-## Étape 6 – Validation de la configuration et test de répartition
+![Déploiement du répartiteur Nginx avec Ansible](screenshots/12-nginx-load-balancer-deployment.png)
 
 La configuration générée a été vérifiée sur le proxy avec :
 
@@ -154,6 +208,10 @@ cat /etc/nginx/conf.d/repartiteur.conf
 ```
 
 Le test `nginx -t` confirme que la syntaxe de la configuration est acceptée. Il ne suffit pas, à lui seul, à prouver que les deux serveurs répondent correctement.
+
+![Configuration Nginx générée et validation](screenshots/13-nginx-generated-config.png)
+
+## Étape 7 – Test de répartition Round Robin
 
 Le test fonctionnel consiste à envoyer plusieurs requêtes au proxy et à observer le nom du serveur affiché dans la page :
 
@@ -165,19 +223,31 @@ done
 
 Dans la configuration présentée, Nginx utilise par défaut une répartition Round Robin entre les serveurs de l'upstream. Le résultat attendu dans ce laboratoire est l'alternance des réponses de `srv-web-01` et `srv-web-02`.
 
+![Test de répartition Round Robin entre les deux serveurs](screenshots/14-load-balancing-round-robin.png)
+
 **Limite du test :** Round Robin répartit les requêtes successives, mais ne mesure pas la charge réelle des serveurs. Le proxy unique constitue également un point de défaillance potentiel.
 
-## Étape 7 – Cycle de vie de l'infrastructure
+## Étape 8 – Destruction et reconstruction de l'infrastructure
 
 L'atelier aborde également le cycle de vie des ressources et le redéploiement de la configuration. Les opérations de destruction et de reconstruction doivent être réalisées uniquement dans l'environnement de laboratoire prévu à cet effet.
 
+![Destruction des ressources Terraform](screenshots/15-destroyterra.png)
+
+La capture suivante correspond à la seconde séquence de l'atelier : elle illustre la vérification réalisée après la nouvelle application de la configuration.
+
+![Vérification après la seconde application](screenshots/16-appli.png)
+
+La preuve de reconstruction complète est également présentée ci-dessous.
+
+![Preuve de reconstruction de l'infrastructure](screenshots/16-infrastructure-reconstruction-proof.png)
+
 Une exécution Ansible réussie après reconstruction valide la configuration des machines ciblées ; elle ne prouve pas, à elle seule, que les ressources ont été recréées par Terraform.
 
-## Captures et preuves
+## Structure du dépôt GitHub
 
-Les captures de l'atelier doivent être placées dans un dossier `iac/screenshots/`. Elles illustrent les étapes Terraform, l'inventaire et les tests Ansible, la génération Jinja2, la configuration du proxy et le test Round Robin.
+Les fichiers Terraform, Ansible et les captures sont regroupés dans un répertoire dédié afin de séparer clairement le code d'infrastructure de sa documentation.
 
-Ne pas ajouter de capture contenant un jeton API, une clé privée, un mot de passe ou une information d'accès. Les captures doivent rester lisibles et montrer uniquement les éléments nécessaires à la démonstration.
+![Organisation du dépôt GitHub](screenshots/17-github-repository-structure.png)
 
 ## Compétences mobilisées
 
@@ -190,6 +260,7 @@ Ne pas ajouter de capture contenant un jeton API, une clé privée, un mot de pa
 - Déploiement d'une configuration Nginx par template.
 - Mise en place et validation d'un proxy inverse avec répartition Round Robin.
 - Vérification fonctionnelle par requêtes HTTP et identification du backend.
+- Gestion du cycle de vie des ressources d'une infrastructure de laboratoire.
 
 ## Bilan
 
